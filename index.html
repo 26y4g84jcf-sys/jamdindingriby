@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waktu Indonesia - Maroon & White ✨</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Poppins:wght@300;600&display=swap');
+
+        body {
+            background-color: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+        }
+
+        /* Modal / Pop-up */
+        #welcome-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(61, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 80%;
+        }
+
+        .modal-content h2 { color: #800000; margin-top: 0; }
+        .modal-content p { color: #555; }
+
+        .btn-start {
+            background: #800000;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            margin-top: 15px;
+        }
+
+        /* Container Jam */
+        .clock-container {
+            background: white;
+            padding: 40px;
+            border-radius: 50px;
+            box-shadow: 0 20px 60px rgba(128, 0, 0, 0.15);
+            text-align: center;
+        }
+
+        .clock {
+            width: 300px;
+            height: 300px;
+            background-color: #800000;
+            border: 10px solid #ffffff;
+            outline: 5px solid #800000;
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 25px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+
+        .number {
+            position: absolute; width: 100%; height: 100%;
+            text-align: center; color: #ffffff;
+            font-family: 'Fredoka', sans-serif; font-weight: 600;
+            font-size: 1.5rem; padding: 15px; box-sizing: border-box;
+        }
+
+        .n12 { transform: rotate(0deg); }
+        .n3 { transform: rotate(90deg); } .n3 span { display: inline-block; transform: rotate(-90deg); }
+        .n6 { transform: rotate(180deg); } .n6 span { display: inline-block; transform: rotate(-180deg); }
+        .n9 { transform: rotate(270deg); } .n9 span { display: inline-block; transform: rotate(-270deg); }
+
+        .hand {
+            position: absolute; bottom: 50%; left: 50%;
+            transform-origin: bottom; border-radius: 10px;
+            transform: translateX(-50%);
+        }
+
+        .hour-hand { width: 8px; height: 70px; background: #ffffff; z-index: 3; }
+        .min-hand { width: 5px; height: 105px; background: #d4af37; z-index: 4; }
+        .second-hand { width: 2px; height: 125px; background: #ffcfcf; z-index: 5; }
+
+        .center-dot {
+            width: 15px; height: 15px; background: #ffffff;
+            border-radius: 50%; position: absolute;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 10; border: 3px solid #800000;
+        }
+
+        .info { color: #800000; }
+        #digital-clock { font-family: 'Fredoka', sans-serif; font-size: 2rem; margin: 0; font-weight: 600; }
+        #date-text { font-size: 1rem; opacity: 0.7; }
+
+    </style>
+</head>
+<body>
+
+    <div id="welcome-modal">
+        <div class="modal-content">
+            <h2>Halo, Selamat Datang! 👋</h2>
+            <p>Selamat melihat jam Indonesia buatanku.<br>Klik tombol di bawah untuk mengaktifkan suara detak jam.</p>
+            <button class="btn-start" onclick="closeModal()">Mulai ✨</button>
+        </div>
+    </div>
+
+    <div class="clock-container">
+        <div class="clock">
+            <div class="number n12"><span>12</span></div>
+            <div class="number n3"><span>3</span></div>
+            <div class="number n6"><span>6</span></div>
+            <div class="number n9"><span>9</span></div>
+
+            <div class="hand hour-hand" id="hour"></div>
+            <div class="hand min-hand" id="min"></div>
+            <div class="hand second-hand" id="sec"></div>
+            <div class="center-dot"></div>
+        </div>
+
+        <div class="info">
+            <h2 id="digital-clock">00:00:00</h2>
+            <div id="date-text">Memuat...</div>
+        </div>
+    </div>
+
+    <script>
+        const hourHand = document.getElementById('hour');
+        const minHand = document.getElementById('min');
+        const secHand = document.getElementById('sec');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let audioEnabled = false;
+
+        function closeModal() {
+            document.getElementById('welcome-modal').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-modal').style.display = 'none';
+            }, 500);
+            enableAudio();
+        }
+
+        function playTick() {
+            if (!audioEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.05);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        function enableAudio() {
+            audioEnabled = true;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function update() {
+            const now = new Date(new Date().toLocaleString("en-US", {timeZone: "Asia/Jakarta"}));
+            const s = now.getSeconds();
+            const m = now.getMinutes();
+            const h = now.getHours();
+
+            secHand.style.transform = `translateX(-50%) rotate(${s * 6}deg)`;
+            minHand.style.transform = `translateX(-50%) rotate(${(m * 6) + (s/10)}deg)`;
+            hourHand.style.transform = `translateX(-50%) rotate(${(h * 30) + (m/2)}deg)`;
+
+            playTick();
+
+            document.getElementById('digital-clock').textContent = 
+                `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} WIB`;
+            
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('date-text').textContent = now.toLocaleDateString('id-ID', options);
+        }
+
+        setInterval(update, 1000);
+        update();
+    </script>
+</body>
+</html>
